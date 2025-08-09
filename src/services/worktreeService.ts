@@ -9,17 +9,20 @@ import {
 } from '../utils/claudeDir.js';
 import {executeWorktreePostCreationHook} from '../utils/hookExecutor.js';
 import {configurationManager} from './configurationManager.js';
+import {ProjectConfigurationManager} from './projectConfigurationManager.js';
 
 const CLAUDE_DIR = '.claude';
 
 export class WorktreeService {
 	private rootPath: string;
 	private gitRootPath: string;
+	private projectConfig: ProjectConfigurationManager;
 
 	constructor(rootPath?: string) {
 		this.rootPath = path.resolve(rootPath || process.cwd());
 		// Get the actual git repository root for worktree operations
 		this.gitRootPath = this.getGitRepositoryRoot();
+		this.projectConfig = new ProjectConfigurationManager(this.gitRootPath);
 	}
 
 	private getGitRepositoryRoot(): string {
@@ -221,10 +224,14 @@ export class WorktreeService {
 		copyClaudeDirectory: boolean = false,
 	): Promise<{success: boolean; error?: string}> {
 		try {
-			// Resolve the worktree path relative to the git repository root
+			// Get worktree configuration
+			const worktreeConfig = this.projectConfig.getWorktreeConfig();
+			const root = worktreeConfig.root;
+
+			// Resolve the worktree path
 			const resolvedPath = path.isAbsolute(worktreePath)
 				? worktreePath
-				: path.join(this.gitRootPath, worktreePath);
+				: path.join(root || this.gitRootPath, worktreePath);
 
 			// Check if branch exists
 			let branchExists = false;

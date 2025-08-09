@@ -176,3 +176,32 @@ In these cases, the status might show a loading indicator briefly.
 2. **Global Setting**: Consider enabling globally if you use worktrees frequently
 3. **Team Consistency**: Document this requirement in your team's setup guide
 4. **CI/CD**: Ensure build systems have this enabled for accurate status reporting
+## Worktree Root Directory
+
+You can specify a dedicated root directory for all new worktrees. This helps keep your worktrees organized in a single location.
+
+### Configuration
+
+To set the worktree root directory, you can either use the `ccmanager` configuration menu or manually edit the `config.json` file:
+
+**Using the Configuration Menu:**
+
+1.  Launch `ccmanager`.
+2.  Navigate to `Configuration` > `Worktree`.
+3.  Select `Root Directory` and enter the absolute path to your desired worktree directory (e.g., `/path/to/my-worktrees/`).
+
+**Manual Configuration (`config.json`):**
+
+Add the `root` property to the `worktree` object in your `config.json` file:
+
+```json
+{
+  "worktree": {
+    "autoDirectory": false,
+    "copySessionData": true,
+    "root": "/path/to/my-worktrees/"
+  }
+}
+```
+
+When the `root` property is set, all new worktrees will be created inside this directory. If it's not set, worktrees will be created relative to the git repository's root, which is the default behavior.

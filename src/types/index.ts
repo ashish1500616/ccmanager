@@ -82,6 +82,7 @@ export interface WorktreeConfig {
 	autoDirectory: boolean;
 	autoDirectoryPattern?: string; // Optional pattern for directory generation
 	copySessionData?: boolean; // Whether to copy Claude session data by default
+	root?: string; // Optional root directory for worktrees
 }
 
 export interface CommandConfig {

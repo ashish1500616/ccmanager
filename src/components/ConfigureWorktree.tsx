@@ -2,14 +2,15 @@ import React, {useState} from 'react';
 import {Box, Text, useInput} from 'ink';
 import SelectInput from 'ink-select-input';
 import TextInputWrapper from './TextInputWrapper.js';
-import {configurationManager} from '../services/configurationManager.js';
+import {ProjectConfigurationManager} from '../services/projectConfigurationManager.js';
 import {shortcutManager} from '../services/shortcutManager.js';
+import {WorktreeService} from '../services/worktreeService.js';
 
 interface ConfigureWorktreeProps {
 	onComplete: () => void;
 }
 
-type EditMode = 'menu' | 'pattern';
+type EditMode = 'menu' | 'pattern' | 'root';
 
 interface MenuItem {
 	label: string;
@@ -17,18 +18,24 @@ interface MenuItem {
 }
 
 const ConfigureWorktree: React.FC<ConfigureWorktreeProps> = ({onComplete}) => {
-	const worktreeConfig = configurationManager.getWorktreeConfig();
+	const worktreeService = new WorktreeService();
+	const projectConfig = new ProjectConfigurationManager(
+		worktreeService.getGitRootPath(),
+	);
+	const worktreeConfig = projectConfig.getWorktreeConfig();
 	const [autoDirectory, setAutoDirectory] = useState(
 		worktreeConfig.autoDirectory,
 	);
 	const [pattern, setPattern] = useState(
 		worktreeConfig.autoDirectoryPattern || '../{branch}',
 	);
+	const [root, setRoot] = useState(worktreeConfig.root || '');
 	const [copySessionData, setCopySessionData] = useState(
 		worktreeConfig.copySessionData ?? true,
 	);
 	const [editMode, setEditMode] = useState<EditMode>('menu');
 	const [tempPattern, setTempPattern] = useState(pattern);
+	const [tempRoot, setTempRoot] = useState(root);
 
 	useInput((input, key) => {
 		if (
@@ -47,6 +54,10 @@ const ConfigureWorktree: React.FC<ConfigureWorktreeProps> = ({onComplete}) => {
 		{
 			label: `Pattern: ${pattern}`,
 			value: 'pattern',
+		},
+		{
+			label: `Root Directory: ${root || 'Not set'}`,
+			value: 'root',
 		},
 		{
 			label: `Copy Session Data: ${copySessionData ? '✅ Enabled' : '❌ Disabled'}`,
@@ -71,15 +82,20 @@ const ConfigureWorktree: React.FC<ConfigureWorktreeProps> = ({onComplete}) => {
 				setTempPattern(pattern);
 				setEditMode('pattern');
 				break;
+			case 'root':
+				setTempRoot(root);
+				setEditMode('root');
+				break;
 			case 'toggleCopy':
 				setCopySessionData(!copySessionData);
 				break;
 			case 'save':
 				// Save the configuration
-				configurationManager.setWorktreeConfig({
+				projectConfig.setWorktreeConfig({
 					autoDirectory,
 					autoDirectoryPattern: pattern,
 					copySessionData,
+					root,
 				});
 				onComplete();
 				break;
@@ -93,6 +109,11 @@ const ConfigureWorktree: React.FC<ConfigureWorktreeProps> = ({onComplete}) => {
 		if (value.trim()) {
 			setPattern(value.trim());
 		}
+		setEditMode('menu');
+	};
+
+	const handleRootSubmit = (value: string) => {
+		setRoot(value.trim());
 		setEditMode('menu');
 	};
 
@@ -122,6 +143,38 @@ const ConfigureWorktree: React.FC<ConfigureWorktreeProps> = ({onComplete}) => {
 						onChange={setTempPattern}
 						onSubmit={handlePatternSubmit}
 						placeholder="../{branch}"
+					/>
+				</Box>
+
+				<Box marginTop={1}>
+					<Text dimColor>Press Enter to save or Escape to cancel</Text>
+				</Box>
+			</Box>
+		);
+	}
+
+	if (editMode === 'root') {
+		return (
+			<Box flexDirection="column">
+				<Box marginBottom={1}>
+					<Text bold color="green">
+						Configure Worktree Root Directory
+					</Text>
+				</Box>
+
+				<Box marginBottom={1}>
+					<Text>
+						Enter the absolute path for the worktree root directory:
+					</Text>
+				</Box>
+
+				<Box>
+					<Text color="cyan">{'> '}</Text>
+					<TextInputWrapper
+						value={tempRoot}
+						onChange={setTempRoot}
+						onSubmit={handleRootSubmit}
+						placeholder="/path/to/worktrees"
 					/>
 				</Box>
 
